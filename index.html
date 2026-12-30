@@ -1,0 +1,103 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#287f71">
+<title>Sunny</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eff8f4;color:#24564e;font-family:-apple-system,sans-serif;padding-bottom:80px}
+header{background:linear-gradient(135deg,#176c64,#79c6b3);color:white;padding:35px 22px;border-radius:0 0 28px 28px}
+h1{font-size:38px;letter-spacing:3px;margin:8px 0}
+h2{font-size:20px}
+small{opacity:.8}
+main{padding:18px}
+.panel{background:white;border:1px solid #dcece5;border-radius:18px;padding:18px;margin:12px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{font:inherit;cursor:pointer;border:0}
+.tile{background:white;border:1px solid #dcece5;border-radius:18px;text-align:left;padding:18px;color:#24564e}
+.tile span{font-size:26px;display:block;margin-bottom:12px}
+.action{background:#287f71;color:white;padding:13px;border-radius:12px;width:100%;margin-top:10px}
+input,textarea,select{width:100%;padding:12px;border:1px solid #c3ded5;border-radius:10px;background:white;font:inherit;margin:7px 0}
+nav{position:fixed;bottom:0;background:white;width:100%;display:flex;justify-content:space-around;padding:12px 0 24px;border-top:1px solid #dcece5}
+nav button{background:none;color:#287f71;font-size:12px}
+nav span{display:block;font-size:23px}
+.track{background:#dcece5;border-radius:10px;height:9px;overflow:hidden}
+.fill{background:#55b49e;height:100%}
+.amount{font-size:30px;font-weight:bold}
+p{line-height:1.7;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+<small>PERSONAL AI WORKSPACE</small>
+<h1>Sunny ☀️</h1>
+Make your own sunshine.
+</header>
+<main id="app"></main>
+<nav>
+<button onclick="show('home')"><span>⌂</span>ホーム</button>
+<button onclick="show('trend')"><span>↗</span>トレンド</button>
+<button onclick="show('plan')"><span>▦</span>予定</button>
+<button onclick="show('money')"><span>¥</span>収益</button>
+<button onclick="show('ai')"><span>✧</span>AI</button>
+</nav>
+<script>
+const app=document.getElementById('app');
+let records=JSON.parse(localStorage.getItem('sunnyMoney')||'[]');
+let plans=JSON.parse(localStorage.getItem('sunnyPlans')||'[]');
+let goal=Number(localStorage.getItem('sunnyGoal'))||100000;
+const yen=n=>'¥'+n.toLocaleString('ja-JP');
+const safe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const names={trend:'トレンド調査',sns:'SNS投稿作成',product:'商品リサーチ',note:'note記事作成',blog:'ブログ記事作成',ai:'AIアシスタント'};
+function save(){
+localStorage.setItem('sunnyMoney',JSON.stringify(records));
+localStorage.setItem('sunnyPlans',JSON.stringify(plans));
+localStorage.setItem('sunnyGoal',goal);
+}
+function summary(){
+let month=new Date().toLocaleDateString('sv-SE').slice(0,7);
+let total=records.filter(r=>r.date.startsWith(month)).reduce((s,r)=>s+r.amount,0);
+return `<div class="panel"><small>今月の収益</small><div class="amount">${yen(total)}</div><p>目標 ${yen(goal)}</p><div class="track"><div class="fill" style="width:${Math.min(100,total/goal*100)}%"></div></div><p>${Math.round(total/goal*100)}% 達成</p></div>`;
+}
+function show(page){
+if(page==='home'){
+app.innerHTML=`<h2>こんにちは、ひな ☀️</h2><p>今日も未来の自分のために。</p><div class="panel"><b>朝のトレンドレポート</b><p>毎朝7時のレポートはChatGPTで確認できます。</p><button class="action" onclick="show('trend')">トレンド調査</button></div><div class="grid">${[['trend','📈','トレンド調査'],['sns','✍️','SNS投稿作成'],['product','🛍️','商品リサーチ'],['note','📖','note記事作成'],['blog','🌐','ブログ運用'],['money','💰','収益管理']].map(t=>`<button class="tile" onclick="show('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join('')}</div>${summary()}`;
+}else if(page==='money'){
+app.innerHTML=`<h2>収益管理</h2>${summary()}<div class="panel"><b>収益を記録</b><select id="source"><option>楽天アフィリエイト</option><option>note</option><option>ブログ</option><option>LINEスタンプ</option><option>その他</option></select><input id="amount" type="number" placeholder="金額（円）"><button class="action" onclick="addMoney()">記録する</button></div><div class="panel"><b>収益履歴</b>${records.map((r,i)=>`<p>${safe(r.date)} ${safe(r.source)} ${yen(r.amount)} <button onclick="removeMoney(${i})">削除</button></p>`).join('')||'<p>まだ記録がありません</p>'}</div><div class="panel">月間目標<input id="goal" type="number" value="${goal}"><button class="action" onclick="setGoal()">目標変更</button></div>`;
+}else if(page==='plan'){
+app.innerHTML=`<h2>投稿カレンダー</h2><div class="panel"><input id="date" type="date"><input id="task" placeholder="投稿内容・やること"><button class="action" onclick="addPlan()">予定を追加</button></div><div class="panel">${plans.map((p,i)=>`<p>${safe(p.date)}<br>${safe(p.task)} <button onclick="removePlan(${i})">削除</button></p>`).join('')||'予定はまだありません'}</div>`;
+}else{
+app.innerHTML=`<h2>${names[page]||'AI'}</h2><div class="panel"><p>テーマや希望を入力してね。</p><textarea id="topic" rows="4" placeholder="今日のテーマ"></textarea><select id="tone"><option>親しみやすく</option><option>インパクト重視</option><option>わかりやすく簡潔に</option></select><button class="action" onclick="make('${page}')">AIへの依頼文を作成</button><textarea id="result" rows="7" readonly placeholder="ここに依頼文が表示されます"></textarea><button class="action" onclick="copyText()">コピーする</button><a href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPTを開く</a></div><p>AI直接連携は準備中です。</p>`;
+}}
+function addMoney(){
+let amount=Number(document.getElementById('amount').value);
+if(!Number.isFinite(amount)||amount<=0)return alert('金額を入力してね');
+records.push({source:document.getElementById('source').value,amount,date:new Date().toLocaleDateString('sv-SE')});
+save();show('money');
+}
+function removeMoney(i){if(confirm('削除しますか？')){records.splice(i,1);save();show('money')}}
+function setGoal(){let n=Number(document.getElementById('goal').value);if(n>0&&Number.isFinite(n)){goal=n;save();show('money')}}
+function addPlan(){
+let date=document.getElementById('date').value,task=document.getElementById('task').value.trim();
+if(!date||!task)return alert('日付と内容を入力してね');
+plans.push({date,task});plans.sort((a,b)=>a.date.localeCompare(b.date));save();show('plan');
+}
+function removePlan(i){plans.splice(i,1);save();show('plan')}
+function make(page){
+let topic=document.getElementById('topic').value||'今日のおすすめ';
+let tone=document.getElementById('tone').value;
+document.getElementById('result').value=page==='trend'?'直近24時間の日本のSNSトレンドを調査して。Threads、X、Instagram、TikTokの注目投稿、閲覧数、いいね数、出典、投稿案3つ、楽天の注目商品3つ、noteとブログの記事テーマを提案して。確認できない数字は推測しないで。追加テーマ：'+topic:'Sunnyの専属AIとして'+names[page]+'を手伝って。テーマ：'+topic+'。文体：'+tone+'。そのまま活用できる内容にして。事実や実績は捏造しないで。';
+}
+async function copyText(){
+let r=document.getElementById('result');
+if(!r.value)return alert('先に依頼文を作成してね');
+try{await navigator.clipboard.writeText(r.value);alert('コピーしました')}catch(e){r.select();alert('選択した文章をコピーしてね')}
+}
+show('home');
+</script>
+</body>
+</html>
